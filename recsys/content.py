@@ -55,7 +55,11 @@ class ContentRecommender:
 
         self.emb_plot = np.load("data/embeddings.npy")          # plot + themes
         v1 = "data/embeddings_v1.npy"                           # cast + style
-        self.emb_style = np.load(v1) if os.path.exists(v1) else self.emb_plot
+        if os.path.exists(v1):
+            emb_v1 = np.load(v1)
+            self.emb_style = emb_v1 if len(emb_v1) == len(self.movies) else self.emb_plot
+        else:
+            self.emb_style = self.emb_plot
         assert len(self.movies) == len(self.emb_plot), "movies.csv and embeddings.npy do not match"
 
         self.titles = self.movies["title"].str.lower()
@@ -167,8 +171,12 @@ class ContentRecommender:
         if expanded_phrases:
             emb_query = raw_query + " " + " ".join(expanded_phrases[:20])
 
-        q = get_model().encode([emb_query], normalize_embeddings=True)[0]
-        dense_sims = (self.emb_plot @ q).astype(float)
+        try:
+            q = get_model().encode([emb_query], normalize_embeddings=True)[0]
+            dense_sims = (self.emb_plot @ q).astype(float)
+        except Exception:
+            # Lightweight cloud deployments (e.g. Render Free 512 MB) run BM25 + TF-IDF + RRF cleanly
+            dense_sims = np.zeros(len(self.movies), dtype=float)
 
         combined, signals = self.nlp.score(
             raw_query,

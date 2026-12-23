@@ -358,17 +358,19 @@ class NLPSearchIndex:
 
         # Reciprocal Rank Fusion (RRF, k=50)
         k = 50.0
-        r_dense = self._ranks(dense_sims)
         r_bm25 = self._ranks(bm25)
         r_word = self._ranks(word_sim)
         r_char = self._ranks(char_sim)
 
+        has_dense = dense_sims is not None and not np.allclose(dense_sims, 0.0)
         rrf = (
-            1.20 / (k + r_dense)
-            + 1.35 / (k + r_bm25)
+            1.35 / (k + r_bm25)
             + 1.00 / (k + r_word)
             + 0.45 / (k + r_char)
         )
+        if has_dense:
+            r_dense = self._ranks(dense_sims)
+            rrf += 1.20 / (k + r_dense)
 
         # Normalize RRF to 0..1 scale so popularity & exact title bonus combine cleanly
         rrf_max = float(rrf.max()) if rrf.size else 1.0

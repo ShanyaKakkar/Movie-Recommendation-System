@@ -1,8 +1,10 @@
-# Filmy — Bollywood Cinema Hub & AI Chatbox
+# Movie Recommendation System — Filmy
 
 A dreamy pastel **Netflix-style Bollywood streaming & discovery hub** paired with a **full-page AI Chatbox** powered by hybrid NLP retrieval (**BM25 + Word/Char TF-IDF + Multilingual Dense Embeddings + RRF**) and Gemini story verification.
 
 Made by **Shanya** ♡
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ShanyaKakkar/Movie-Recommendation-System)
 
 ---
 
@@ -29,7 +31,7 @@ Made by **Shanya** ♡
 - **NLP / RecSys**: `sentence-transformers`, `scikit-learn`, NumPy, Pandas, custom Okapi BM25 + RRF engine
 - **LLM**: Google GenAI (`google-genai` / Gemini)
 - **Frontend**: Vanilla HTML5, CSS3 (pastel glassmorphic UI), JavaScript (zero build step)
-- **Data**: 2,635 Bollywood films (1950–2026) sourced from TMDB (`2,628` with posters)
+- **Data**: 6,025 Bollywood films (1950–2026) sourced from TMDB (`5,787` with posters)
 
 ---
 
@@ -37,8 +39,8 @@ Made by **Shanya** ♡
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/ShanyaKakkar/bollywood-recsys.git
-   cd bollywood-recsys
+   git clone https://github.com/ShanyaKakkar/Movie-Recommendation-System.git
+   cd Movie-Recommendation-System
    ```
 
 2. **Create a virtual environment & install dependencies**
