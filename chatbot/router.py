@@ -1,5 +1,6 @@
 import math
 import re
+import time
 
 import pandas as pd
 
@@ -501,6 +502,7 @@ def route_and_recommend(rec, message, history=None, n=24):
             "movies": [],
         }
 
+    t_start = time.time()
     plan = _understand_query(text, history)
     intent = plan["intent"]
     style = plan["style"]
@@ -602,7 +604,7 @@ def route_and_recommend(rec, message, history=None, n=24):
             dynamic_keywords=plan.get("story_keywords") or [],
         )
 
-    if plan.get("_from_llm"):
+    if plan.get("_from_llm") and (time.time() - t_start) < 20.0:
         # Stage 2: Read each film's actual story/profile/keywords, reject false positives, rank best-first
         df = search_with_llm(
             rec,

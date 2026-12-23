@@ -264,55 +264,64 @@ class NLPSearchIndex:
             self.word_docs.append(" ".join(toks))
             self.char_docs.append(f"{t} {g} {kw} {pr}".lower())
 
-        # Precompute Okapi BM25 statistics
-        self.doc_lens = np.array([len(d) for d in self.bm25_docs], dtype=float)
+        # Precompute Okapi BM25 inverted index (fast & low-RAM on Render Free Tier)
+        self.doc_lens = np.array([len(d) for d in self.bm25_docs], dtype=np.float32)
         self.avgdl = float(self.doc_lens.mean()) if self.n_docs else 1.0
-        self.tf_counters = [Counter(d) for d in self.bm25_docs]
-        df_counter: Counter[str] = Counter()
-        for c in self.tf_counters:
-            for term in c.keys():
-                df_counter[term] += 1
-        self.idf = {
-            term: math.log(1.0 + (self.n_docs - freq + 0.5) / (freq + 0.5))
-            for term, freq in df_counter.items()
+        postings: dict[str, tuple[list[int], list[int]]] = {}
+        for i, toks in enumerate(self.bm25_docs):
+            for term, tf in Counter(toks).items():
+                entry = postings.get(term)
+                if entry is None:
+                    postings[term] = ([i], [tf])
+                else:
+                    entry[0].append(i)
+                    entry[1].append(tf)
+        self.postings = {
+            term: (np.array(ids, dtype=np.int32), np.array(tfs, dtype=np.float32))
+            for term, (ids, tfs) in postings.items()
         }
+        self.idf = {
+            term: math.log(1.0 + (self.n_docs - len(ids) + 0.5) / (len(ids) + 0.5))
+            for term, (ids, _) in self.postings.items()
+        }
+        self.bm25_docs = []  # free raw token lists immediately
 
         # Word (1,2)-gram TF-IDF index (memory-tuned for cloud Free Tier)
         self.word_vec = TfidfVectorizer(
             ngram_range=(1, 2),
             sublinear_tf=True,
-            min_df=1,
-            max_features=16000,
+            min_df=2,
+            max_features=12000,
         )
         self.word_mat = self.word_vec.fit_transform(self.word_docs)
+        self.word_docs = []
 
-        # Character (3,5)-gram TF-IDF index (fuzzy typos & Hinglish transliterations)
+        # Character (3,4)-gram TF-IDF index (fuzzy typos & Hinglish, lightweight)
         self.char_vec = TfidfVectorizer(
             analyzer="char_wb",
-            ngram_range=(3, 5),
+            ngram_range=(3, 4),
             sublinear_tf=True,
-            min_df=3,
-            max_features=14000,
+            min_df=4,
+            max_features=8000,
         )
         self.char_mat = self.char_vec.fit_transform(self.char_docs)
+        self.char_docs = []
 
     def _bm25_scores(self, query_tokens: list[str], k1: float = 1.5, b: float = 0.75) -> np.ndarray:
-        scores = np.zeros(self.n_docs, dtype=float)
+        scores = np.zeros(self.n_docs, dtype=np.float64)
         if not query_tokens:
             return scores
         q_weights = Counter(query_tokens)
         norm_len = 1.0 - b + b * (self.doc_lens / max(self.avgdl, 1.0))
         for term, qw in q_weights.items():
-            idf = self.idf.get(term)
-            if idf is None:
+            posting = self.postings.get(term)
+            if posting is None:
                 continue
-            # Slight diminishing weight for repeated expansion tokens
+            doc_ids, tfs = posting
+            idf = self.idf[term]
             eff_w = 1.0 + 0.35 * min(qw - 1, 3)
-            for i in range(self.n_docs):
-                tf = self.tf_counters[i].get(term)
-                if tf:
-                    denom = tf + k1 * norm_len[i]
-                    scores[i] += eff_w * idf * ((tf * (k1 + 1.0)) / denom)
+            denom = tfs + k1 * norm_len[doc_ids]
+            scores[doc_ids] += eff_w * idf * ((tfs * (k1 + 1.0)) / denom)
         return scores
 
     @staticmethod

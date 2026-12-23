@@ -13,6 +13,7 @@ MODELS = [
 
 _client = None
 _types = None
+_cooldown_until = {}   # model -> unix timestamp until which we skip it after 503/429
 
 
 def _get_client():
@@ -27,15 +28,15 @@ def _get_client():
         _types = types
         _client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=18000),   # 18 seconds
+            http_options=types.HttpOptions(timeout=12000),   # 12s (>= Gemini 10s minimum)
         )
     return _client
 
 
 def generate(prompt, json_mode=False, retries=0):
     """Send a prompt to Gemini and return the text, or None if everything failed.
-    This is the ONLY function the rest of the app uses, so the LLM can be
-    swapped (for example to Ollama) by changing just this file."""
+    Uses a short circuit-breaker cooldown so 503/429 spikes fail fast (< 0.1s)
+    instead of stalling web requests."""
     client = _get_client()
     if client is None:
         print("[llm] GEMINI_API_KEY is not set; skipping LLM call.")
@@ -44,7 +45,10 @@ def generate(prompt, json_mode=False, retries=0):
         temperature=0 if json_mode else 0.7,
         response_mime_type="application/json" if json_mode else None,
     )
+    now = time.time()
     for model in MODELS:
+        if _cooldown_until.get(model, 0) > now:
+            continue
         for attempt in range(retries + 1):
             try:
                 resp = client.models.generate_content(
@@ -54,8 +58,11 @@ def generate(prompt, json_mode=False, retries=0):
             except Exception as e:
                 msg = str(e).replace("\n", " ")[:300]
                 print(f"[llm] {model} attempt {attempt + 1} failed: {type(e).__name__}: {msg}")
+                if any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")):
+                    _cooldown_until[model] = time.time() + 60
+                    break
                 if attempt < retries:
-                    time.sleep(1.0 * (attempt + 1))
+                    time.sleep(0.5)
     return None
 
 
