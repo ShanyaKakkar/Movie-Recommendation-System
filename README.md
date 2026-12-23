@@ -6,6 +6,8 @@ Made by **Shanya** ♡
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ShanyaKakkar/Movie-Recommendation-System)
 
+> 📘 New here? Read the short, easy step-by-step guide in **[DOCUMENTATION.md](DOCUMENTATION.md)** to learn how this project works and how to build it from scratch!
+
 ---
 
 ## Features
