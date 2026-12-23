@@ -39,7 +39,7 @@ for year in tqdm(range(1950, 2027), desc="Years"):
             "with_original_language": "hi",
             "primary_release_date.gte": f"{year}-01-01",
             "primary_release_date.lte": f"{year}-12-31",
-            "vote_count.gte": 1,          # include indie & brand-new 2026 releases
+            "vote_count.gte": 5,          # skip films almost nobody rated
             "include_adult": "false",
             "sort_by": "popularity.desc",
             "page": page,

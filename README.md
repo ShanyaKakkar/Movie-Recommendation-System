@@ -4,6 +4,8 @@ A dreamy pastel **Netflix-style Bollywood streaming & discovery hub** paired wit
 
 Made by **Shanya** ♡
 
+**Live Demo:** https://movie-recommendation-system-kfsg.onrender.com/
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ShanyaKakkar/Movie-Recommendation-System)
 
 > 📘 New here? Read the short, easy step-by-step guide in **[DOCUMENTATION.md](DOCUMENTATION.md)** to learn how this project works and how to build it from scratch!
@@ -33,7 +35,7 @@ Made by **Shanya** ♡
 - **NLP / RecSys**: `sentence-transformers`, `scikit-learn`, NumPy, Pandas, custom Okapi BM25 + RRF engine
 - **LLM**: Google GenAI (`google-genai` / Gemini)
 - **Frontend**: Vanilla HTML5, CSS3 (pastel glassmorphic UI), JavaScript (zero build step)
-- **Data**: 6,025 Bollywood films (1950–2026) sourced from TMDB (`5,787` with posters)
+- **Data**: 2,635 Bollywood films (1950–2026) sourced from TMDB (`2,628` with posters)
 
 ---
 
