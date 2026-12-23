@@ -277,12 +277,12 @@ class NLPSearchIndex:
             for term, freq in df_counter.items()
         }
 
-        # Word (1,2)-gram TF-IDF index
+        # Word (1,2)-gram TF-IDF index (memory-tuned for cloud Free Tier)
         self.word_vec = TfidfVectorizer(
             ngram_range=(1, 2),
             sublinear_tf=True,
             min_df=1,
-            max_features=40000,
+            max_features=16000,
         )
         self.word_mat = self.word_vec.fit_transform(self.word_docs)
 
@@ -291,8 +291,8 @@ class NLPSearchIndex:
             analyzer="char_wb",
             ngram_range=(3, 5),
             sublinear_tf=True,
-            min_df=2,
-            max_features=45000,
+            min_df=3,
+            max_features=14000,
         )
         self.char_mat = self.char_vec.fit_transform(self.char_docs)
 

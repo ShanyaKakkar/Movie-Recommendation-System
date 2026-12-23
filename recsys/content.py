@@ -2,9 +2,7 @@ import json
 import os
 import re
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
 
-from recsys.nlp import NLPSearchIndex, expand_concepts
 from recsys.popularity import load_movies
 
 _model = None
@@ -53,10 +51,10 @@ class ContentRecommender:
                 profiles = json.load(f)
         self.movies["profile"] = self.movies["movie_id"].astype(str).map(profiles).fillna("")
 
-        self.emb_plot = np.load("data/embeddings.npy")          # plot + themes
-        v1 = "data/embeddings_v1.npy"                           # cast + style
+        self.emb_plot = np.load("data/embeddings.npy", mmap_mode="r")  # plot + themes
+        v1 = "data/embeddings_v1.npy"                                  # cast + style
         if os.path.exists(v1):
-            emb_v1 = np.load(v1)
+            emb_v1 = np.load(v1, mmap_mode="r")
             self.emb_style = emb_v1 if len(emb_v1) == len(self.movies) else self.emb_plot
         else:
             self.emb_style = self.emb_plot
@@ -65,25 +63,41 @@ class ContentRecommender:
         self.titles = self.movies["title"].str.lower()
         self.norm_titles = self.movies["title"].apply(_norm_text)
         self.theme_weight = theme_weight
-        self.theme = self._build_theme_matrix()
+        self.theme = None
+        self._theme_built = False
 
-        # Build multi-signal NLP hybrid index (Okapi BM25 + Word TF-IDF + Char TF-IDF)
-        self.nlp = NLPSearchIndex(self.movies)
+        # Lazy-build heavy NLP index (BM25 + TF-IDF) on first search so cloud startup is instant!
+        self._nlp = None
         votes = np.log1p(self.movies["vote_count"].fillna(0).clip(lower=0).to_numpy(dtype=float))
         self._pop_norm = votes / max(float(votes.max()), 1.0)
         self._years = self.movies["year"].fillna(0).to_numpy(dtype=int)
         self._vote_counts = self.movies["vote_count"].fillna(0).to_numpy(dtype=float)
 
+    def get_nlp(self):
+        if self._nlp is None:
+            from recsys.nlp import NLPSearchIndex
+
+            self._nlp = NLPSearchIndex(self.movies)
+        return self._nlp
+
     def _build_theme_matrix(self):
         """TF-IDF over keyword phrases: rare shared themes count more."""
+        if self._theme_built:
+            return self.theme
+        self._theme_built = True
         kw = self.movies["keywords"]
         if (kw != "").sum() < 50:
+            self.theme = None
             return None
         try:
+            from sklearn.feature_extraction.text import TfidfVectorizer
+
             vec = TfidfVectorizer(tokenizer=_split_keywords, lowercase=False,
                                   token_pattern=None, min_df=2, max_df=0.15)
-            return vec.fit_transform(kw)
+            self.theme = vec.fit_transform(kw)
+            return self.theme
         except ValueError:
+            self.theme = None
             return None
 
     def find_movie(self, title, strict=False):
@@ -117,10 +131,12 @@ class ContentRecommender:
         return None
 
     def _plot_sims(self, i, theme_weight):
-        sims = self.emb_plot @ self.emb_plot[i]
-        if self.theme is not None and theme_weight > 0:
-            t = (self.theme @ self.theme[i].T).toarray().ravel()
-            sims = (1 - theme_weight) * sims + theme_weight * t
+        sims = np.asarray(self.emb_plot @ self.emb_plot[i], dtype=float)
+        if theme_weight > 0:
+            theme = self._build_theme_matrix()
+            if theme is not None:
+                t = (theme @ theme[i].T).toarray().ravel()
+                sims = (1 - theme_weight) * sims + theme_weight * t
         return sims
 
     def _rank(self, sims, n, exclude=None, year_from=None, genre=None, latest_first=False):
@@ -164,6 +180,8 @@ class ContentRecommender:
         """True NLP Hybrid Retrieval using Reciprocal Rank Fusion (RRF):
         Multilingual dense embeddings + Okapi BM25 + Word (1,2)-gram TF-IDF
         + Character (3,5)-gram TF-IDF + Bollywood concept thesaurus + popularity/recency tie-break."""
+        from recsys.nlp import expand_concepts
+
         raw_query = (query or "").strip()
         expanded_phrases, _ = expand_concepts(raw_query, dynamic_keywords)
 
@@ -178,7 +196,7 @@ class ContentRecommender:
             # Lightweight cloud deployments (e.g. Render Free 512 MB) run BM25 + TF-IDF + RRF cleanly
             dense_sims = np.zeros(len(self.movies), dtype=float)
 
-        combined, signals = self.nlp.score(
+        combined, signals = self.get_nlp().score(
             raw_query,
             dense_sims=dense_sims,
             dynamic_keywords=dynamic_keywords,

@@ -2,8 +2,6 @@ import os
 import json
 import time
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 
 load_dotenv()
 
@@ -14,14 +12,19 @@ MODELS = [
 ]
 
 _client = None
+_types = None
 
 
 def _get_client():
-    global _client
+    global _client, _types
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return None
     if _client is None:
+        from google import genai
+        from google.genai import types
+
+        _types = types
         _client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(timeout=18000),   # 18 seconds
@@ -37,7 +40,7 @@ def generate(prompt, json_mode=False, retries=0):
     if client is None:
         print("[llm] GEMINI_API_KEY is not set; skipping LLM call.")
         return None
-    config = types.GenerateContentConfig(
+    config = _types.GenerateContentConfig(
         temperature=0 if json_mode else 0.7,
         response_mime_type="application/json" if json_mode else None,
     )
