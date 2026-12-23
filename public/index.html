@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F7D6E0">
+  <meta name="description" content="Filmy — Your dreamy Bollywood streaming hub & AI movie bestie.">
+  <title>Filmy — Your Dreamy Bollywood Hub</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F2B5D4'/%3E%3Cstop offset='100%25' stop-color='%237BDFF2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='20' fill='url(%23g)'/%3E%3Cpath d='M25 19l22 13-22 13V19z' fill='%234A2C4A'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="app.js?v=8" defer></script>
+</head>
+<body>
+  <!-- Dreamy Girlish Pastel Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-pink"></div>
+    <div class="blob blob-blush"></div>
+    <div class="blob blob-sky"></div>
+    <div class="blob blob-mint"></div>
+    <span class="sparkle s1">✦</span>
+    <span class="sparkle s2">✧</span>
+    <span class="sparkle s3">♡</span>
+    <span class="sparkle s4">✦</span>
+    <span class="sparkle s5">✧</span>
+    <span class="sparkle s6">♡</span>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="nav-left">
+      <a class="brand" href="#" id="brandHome" aria-label="Filmy Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14">
+            <path d="M8 5.5v13l11-6.5L8 5.5z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>filmy<span class="brand-dot">.</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <button class="nav-link active" data-nav="home" type="button">Home</button>
+        <button class="nav-link" data-nav="latest" type="button">Latest</button>
+        <button class="nav-link" data-nav="top" type="button">Top Rated</button>
+        <button class="nav-link" data-nav="90s" type="button">90s Classics</button>
+        <button class="nav-link" data-nav="all" type="button">Explore All</button>
+      </nav>
+    </div>
+
+    <div class="nav-right">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search title, actor, director..." aria-label="Search movies">
+      </div>
+
+      <button class="home-nav-btn active" id="homeNavBtn" type="button">
+        <span aria-hidden="true">⌂</span>
+        <span>Home</span>
+      </button>
+
+      <button class="ai-nav-btn" id="openChatBtn" type="button">
+        <span aria-hidden="true">✦</span>
+        <span>Chatbox</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content" id="mainContent">
+    <!-- HOME VIEW -->
+    <div id="homeView">
+      <!-- Big Dreamy Filmy Masthead (Right Below Navbar, Above Hero) -->
+      <section class="masthead" aria-label="Filmy Title">
+        <span class="masthead-kicker">✧ YOUR DREAMY BOLLYWOOD CORNER ♡ ✧</span>
+        <h1 class="masthead-title">Filmy</h1>
+        <p class="masthead-sub">Binge timeless classics, discover aesthetic movie nights &amp; chat with your AI cinema bestie</p>
+      </section>
+
+      <!-- Featured Hero Spotlight Banner -->
+      <section class="hero" id="heroSection" aria-label="Featured movie">
+        <div class="hero-backdrop" id="heroBackdrop"></div>
+        <div class="hero-content">
+          <div class="hero-text">
+            <span class="hero-badge" id="heroBadge">✦ SPOTLIGHT PICK</span>
+            <h2 class="hero-title" id="heroTitle">Loading cinema magic…</h2>
+            <div class="hero-meta" id="heroMeta"></div>
+            <p class="hero-overview" id="heroOverview"></p>
+            <div class="hero-actions">
+              <button class="btn-primary" id="heroWatchBtn" type="button">▶ View Details</button>
+              <button class="btn-secondary" id="heroSimilarBtn" type="button">✦ More Like This</button>
+              <button class="btn-ghost" id="heroChatBtn" type="button">♡ Open Chatbox</button>
+            </div>
+            <div class="hero-dots" id="heroDots" aria-label="Featured slides"></div>
+          </div>
+          <div class="hero-poster-wrap">
+            <div class="hero-poster-card" id="heroPosterCard">
+              <img id="heroPosterImg" alt="" loading="eager">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Genre Filter Strip -->
+      <section class="genre-strip-wrap" aria-label="Filter by genre">
+        <div class="genre-strip" id="genreStrip"></div>
+      </section>
+
+      <!-- Home Category Rows (Netflix Carousels with LARGE Headings) -->
+      <section class="home-rows" id="homeRows" aria-label="Movie categories">
+        <div class="loading-skeleton">
+          <div class="skel-row"></div>
+          <div class="skel-row"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BROWSE / SEARCH / CATEGORY PAGINATED GRID VIEW -->
+    <section class="browse-view" id="browseView" hidden>
+      <div class="browse-header">
+        <div>
+          <h2 id="browseTitle">Explore Movies</h2>
+          <p id="browseSubtitle">Showing Bollywood hits with full posters</p>
+        </div>
+        <button class="btn-clear" id="clearBrowseBtn" type="button">← Back to Home</button>
+      </div>
+      <div class="browse-grid" id="browseGrid"></div>
+      <div class="pagination-bar" id="browsePagination" hidden></div>
+    </section>
+
+    <!-- FULL-PAGE AI CHATBOX VIEW -->
+    <section class="chatpage-view" id="chatPageView" hidden aria-label="Filmy AI Chatbox">
+      <div class="chatpage-inner">
+        <div class="chatpage-header">
+          <div>
+            <span class="masthead-kicker">✦ AI MOVIE BESTIE ♡</span>
+            <h2 class="chatpage-title">Filmy <span>Chatbox</span></h2>
+            <p class="chatpage-sub">Tell me any mood, story trope, or setting — in English or Hinglish!</p>
+          </div>
+          <div class="chatpage-actions">
+            <button class="btn-clear" id="newChatBtn" type="button">↻ New chat</button>
+            <button class="btn-ghost" id="chatBackHomeBtn" type="button">← Back to Home</button>
+          </div>
+        </div>
+
+        <div class="chatpage-messages" id="chatMessages" role="log" aria-live="polite"></div>
+
+        <div class="chatpage-composer-wrap">
+          <form id="chatForm" class="chatpage-composer">
+            <label class="visually-hidden" for="chatInput">Ask Filmy AI for movie recommendations</label>
+            <textarea
+              id="chatInput"
+              rows="1"
+              maxlength="2000"
+              placeholder="Try 'arrange marriage', 'mountain hill station movies', or 'college dosti'..."
+              required
+            ></textarea>
+            <button class="chatpage-send-btn" id="chatSendBtn" type="submit" aria-label="Send message">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer" id="siteFooter">
+    <p><strong>Filmy.</strong> ♡ Dreamy Bollywood cinema hub · <span id="footerCount">2,628</span> movies with posters · Made by Shanya</p>
+  </footer>
+
+  <!-- Movie Details Modal -->
+  <div class="modal-backdrop" id="movieModal" hidden>
+    <section class="movie-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close movie details">×</button>
+      <div class="modal-content" id="modalContent"></div>
+    </section>
+  </div>
+
+  <div class="visually-hidden" id="appStatus" role="status" aria-live="polite"></div>
+</body>
+</html>

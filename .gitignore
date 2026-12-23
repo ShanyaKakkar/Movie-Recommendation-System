@@ -1,0 +1,9 @@
+.env
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+data/raw/
+data/embeddings_v2.npy
+data/embeddings_v3.npy
