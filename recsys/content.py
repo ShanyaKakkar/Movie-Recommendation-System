@@ -189,12 +189,15 @@ class ContentRecommender:
         if expanded_phrases:
             emb_query = raw_query + " " + " ".join(expanded_phrases[:20])
 
-        try:
-            q = get_model().encode([emb_query], normalize_embeddings=True)[0]
-            dense_sims = (self.emb_plot @ q).astype(float)
-        except Exception:
-            # Lightweight cloud deployments (e.g. Render Free 512 MB) run BM25 + TF-IDF + RRF cleanly
+        if os.getenv("RENDER"):
             dense_sims = np.zeros(len(self.movies), dtype=float)
+        else:
+            try:
+                q = get_model().encode([emb_query], normalize_embeddings=True)[0]
+                dense_sims = (self.emb_plot @ q).astype(float)
+            except Exception:
+                # Lightweight cloud deployments run BM25 + TF-IDF + RRF cleanly
+                dense_sims = np.zeros(len(self.movies), dtype=float)
 
         combined, signals = self.get_nlp().score(
             raw_query,

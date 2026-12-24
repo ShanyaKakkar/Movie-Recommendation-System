@@ -1,9 +1,13 @@
-import os
 import json
+import os
 import time
+
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()
+
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 # Try the main model first, then the backup if Gemini is busy
 MODELS = [
@@ -11,58 +15,62 @@ MODELS = [
     "gemini-3.5-flash-lite",
 ]
 
-_client = None
-_types = None
-_cooldown_until = {}   # model -> unix timestamp until which we skip it after 503/429
-
-
-def _get_client():
-    global _client, _types
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        return None
-    if _client is None:
-        from google import genai
-        from google.genai import types
-
-        _types = types
-        _client = genai.Client(
-            api_key=api_key,
-            http_options=types.HttpOptions(timeout=12000),   # 12s (>= Gemini 10s minimum)
-        )
-    return _client
+_cooldown_until = {}   # model -> unix timestamp until which we skip it after 503/429/timeout
 
 
 def generate(prompt, json_mode=False, retries=0):
-    """Send a prompt to Gemini and return the text, or None if everything failed.
-    Uses a short circuit-breaker cooldown so 503/429 spikes fail fast (< 0.1s)
-    instead of stalling web requests."""
-    client = _get_client()
-    if client is None:
+    """Lightweight Gemini REST API caller using requests (no heavy SDK, hard socket timeout).
+    Returns text on success, or None if everything failed so the app falls back to pure NLP."""
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
         print("[llm] GEMINI_API_KEY is not set; skipping LLM call.")
         return None
-    config = _types.GenerateContentConfig(
-        temperature=0 if json_mode else 0.7,
-        response_mime_type="application/json" if json_mode else None,
-    )
+
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0 if json_mode else 0.7,
+        },
+    }
+    if json_mode:
+        payload["generationConfig"]["responseMimeType"] = "application/json"
+
     now = time.time()
     for model in MODELS:
-        if _cooldown_until.get(model, 0) > now:
+        if not model or _cooldown_until.get(model, 0) > now:
             continue
+        url = f"{GEMINI_API_BASE}/{model}:generateContent"
         for attempt in range(retries + 1):
             try:
-                resp = client.models.generate_content(
-                    model=model, contents=prompt, config=config
+                resp = requests.post(
+                    url,
+                    params={"key": api_key},
+                    json=payload,
+                    timeout=(4, 12),   # hard 4s connect / 12s read timeout
                 )
-                return resp.text
-            except Exception as e:
-                msg = str(e).replace("\n", " ")[:300]
-                print(f"[llm] {model} attempt {attempt + 1} failed: {type(e).__name__}: {msg}")
-                if any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")):
+                if resp.status_code == 200:
+                    data = resp.json()
+                    candidates = data.get("candidates") or []
+                    if candidates:
+                        parts = (candidates[0].get("content") or {}).get("parts") or []
+                        text = "".join(str(p.get("text", "")) for p in parts).strip()
+                        if text:
+                            return text
+                    print(f"[llm] {model} returned empty candidates.")
+                    break
+                msg = resp.text.replace("\n", " ")[:240]
+                print(f"[llm] {model} HTTP {resp.status_code}: {msg}")
+                if resp.status_code in (429, 500, 502, 503, 504):
                     _cooldown_until[model] = time.time() + 60
                     break
-                if attempt < retries:
-                    time.sleep(0.5)
+                if resp.status_code in (400, 403, 404):
+                    _cooldown_until[model] = time.time() + 300
+                    break
+            except Exception as e:
+                msg = str(e).replace("\n", " ")[:240]
+                print(f"[llm] {model} attempt {attempt + 1} failed: {type(e).__name__}: {msg}")
+                _cooldown_until[model] = time.time() + 45
+                break
     return None
 
 
@@ -74,6 +82,14 @@ def generate_json(prompt):
     try:
         return json.loads(text)
     except json.JSONDecodeError:
+        # Handle rare markdown-fenced JSON responses cleanly
+        cleaned = text.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.strip("`").lstrip("json").strip()
+            try:
+                return json.loads(cleaned)
+            except json.JSONDecodeError:
+                return None
         return None
 
 

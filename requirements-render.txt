@@ -1,7 +1,6 @@
-# Lightweight requirements for Render Free Tier (512 MB RAM).
-# Uses precomputed embeddings.npy for instant "More Like This", plus
-# BM25 + Word/Char TF-IDF + Bollywood NLP Thesaurus + Gemini Story Verifier
-# without needing heavy PyTorch/torch RAM at runtime.
+# Ultra-lightweight requirements for Render Free Tier (512 MB RAM).
+# Uses precomputed embeddings.npy for instant "More Like This", BM25 + Word/Char
+# TF-IDF + Bollywood NLP Thesaurus, and lightweight REST calls to Gemini API.
 fastapi>=0.115.0
 uvicorn>=0.30.0
 python-dotenv>=1.0.0
@@ -9,4 +8,3 @@ requests>=2.31.0
 pandas>=2.2.0
 numpy>=1.26.0
 scikit-learn>=1.5.0
-google-genai>=1.0.0
